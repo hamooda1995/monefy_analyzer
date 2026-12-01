@@ -82,7 +82,8 @@ function renderSubscriptionsSection(data) {
     let rowsHtml = "";
     recurring.forEach((g) => {
         const cat = Array.from(g.categories).join("، ");
-        const lastStr = `${g.lastDate.getDate()}/${g.lastDate.getMonth() + 1}/${g.lastDate.getFullYear()}`;
+        const lastDateStr = formatDateShortOnly(g.lastDate);
+        const lastDayStr = getArabicDayName(g.lastDate);
         const statusBadge = g.isActive
             ? `<span class='budget-badge budget-ok'>🟢 نشط</span>`
             : `<span class='budget-badge budget-warn'>⏸️ متوقف</span>`;
@@ -92,7 +93,8 @@ function renderSubscriptionsSection(data) {
             <td style='text-align:center;'>${g.monthCount} أشهر</td>
             <td style='font-weight: bold;'>$${formatMoney(g.avg)}</td>
             <td>$${formatMoney(g.total)}</td>
-            <td style='text-align:center;'>${lastStr}</td>
+            <td style='text-align:center;'>${lastDateStr}</td>
+            <td style='text-align:center;'>${lastDayStr}</td>
             <td style='text-align:center;'>${statusBadge}</td>
         </tr>`;
     });
@@ -105,7 +107,7 @@ function renderSubscriptionsSection(data) {
             </div>
             <div class='table-responsive-wrapper'>
             <table>
-                <tr><th>الوصف</th><th>التصنيف</th><th>التكرار</th><th>المتوسط / شهر</th><th>الإجمالي</th><th>آخر ظهور</th><th>الحالة</th></tr>
+                <tr><th>الوصف</th><th>التصنيف</th><th>التكرار</th><th>المتوسط / شهر</th><th>الإجمالي</th><th>آخر ظهور</th><th>اليوم</th><th>الحالة</th></tr>
                 ${rowsHtml}
             </table>
         </div>`;
@@ -309,8 +311,12 @@ function renderBenchmarkSection(data) {
         </div>`;
     }
 
-    const latest = months[months.length - 1];
-    const prevMonths = months.slice(0, -1); // كل الأشهر السابقة (كامل فترة التحليل)
+    // استخدام شهر التحليل المحدد أو آخر شهر
+    const latest = AppState.selectedMonth && months.includes(AppState.selectedMonth)
+        ? AppState.selectedMonth
+        : months[months.length - 1];
+    const latestIdx = months.indexOf(latest);
+    const prevMonths = months.slice(0, latestIdx); // كل الأشهر السابقة للشهر المحدد
     const prevCount = prevMonths.length;
     const latestCats = monthCat[latest] || {};
 
@@ -395,7 +401,12 @@ function renderExpenseTrendsSection(data) {
         monthExpenses[row.monthKey] = (monthExpenses[row.monthKey] || 0) + (row.amount || 0);
     });
 
-    const months = Object.keys(monthExpenses).sort();
+    // استخدام شهر التحليل المحدد: عرض الأشهر حتى ذلك الشهر فقط
+    let allMonths = Object.keys(monthExpenses).sort();
+    if (AppState.selectedMonth && allMonths.includes(AppState.selectedMonth)) {
+        allMonths = allMonths.filter((mk) => mk <= AppState.selectedMonth);
+    }
+    const months = allMonths;
     if (months.length < 2) {
         return `<div class='global-block-wrapper' style='border: 2px solid #E53E3E; margin-top: 25px;'>
             <h2 style='color:#E53E3E; text-align:center;'>📉 اتجاهات المصاريف</h2>
@@ -564,7 +575,7 @@ function renderSavingsRateSection(data) {
     // المتوسط العام عبر كل الأشهر التي فيها دخل
     const totalIncome = totalSalary + totalCsvAdd + totalManualAdd + totalDebtIn;
     const overallRate = totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome) * 100 : null;
-    const overallBadge = overallRate === null ? "" : rateBadge(overallRate);
+    const overallBadge = overallRate === null ? "—" : rateBadge(overallRate);
 
     return `<div class='global-block-wrapper' style='border: 2px solid #38A169; margin-top: 25px;'>
         <h2 onclick="toggleSectionBox('${boxId}', this)" style='text-align:center; margin-top:10px; cursor:pointer; user-select:none;'>
@@ -577,13 +588,7 @@ function renderSavingsRateSection(data) {
             ${rowsHtml}
             <tr class='category-total-row'>
                 <td style='font-weight: bold;'>── المتوسط العام (${monthsWithIncome} شهر)</td>
-                <td style='font-weight: bold;'>$${formatMoney(totalSalary)}</td>
-                <td style='font-weight: bold;'>$${formatMoney(totalCsvAdd)}</td>
-                <td style='font-weight: bold;'>$${formatMoney(totalManualAdd)}</td>
-                <td style='font-weight: bold; color:#38A169;'>+$${formatMoney(totalDebtIn)}</td>
-                <td style='font-weight: bold;'>$${formatMoney(totalExpenses - totalDebtOut)}</td>
-                <td style='font-weight: bold; color:#E53E3E;'>−$${formatMoney(totalDebtOut)}</td>
-                <td style='font-weight: bold;'>$${formatMoney(totalIncome - totalExpenses)}</td>
+                <td colspan='7' style='text-align:center; color:var(--text-muted);'>—</td>
                 <td style='text-align:center;'>${overallBadge}</td>
             </tr>
         </table></div></div></div>`;
@@ -603,7 +608,12 @@ function renderProjectionSection(data) {
         if (row.date > monthStats[row.monthKey].lastDate) monthStats[row.monthKey].lastDate = row.date;
     });
 
-    const months = Object.keys(monthStats).sort();
+    // استخدام شهر التحليل المحدد: عرض الأشهر حتى ذلك الشهر فقط
+    let allMonths = Object.keys(monthStats).sort();
+    if (AppState.selectedMonth && allMonths.includes(AppState.selectedMonth)) {
+        allMonths = allMonths.filter((mk) => mk <= AppState.selectedMonth);
+    }
+    const months = allMonths;
     if (!months.length) {
         return `<div class='global-block-wrapper' style='border: 2px solid #805AD5; margin-top: 25px;'>
             <h2 style='color:#805AD5; text-align:center;'>🔮 توقع نهاية الشهر</h2>

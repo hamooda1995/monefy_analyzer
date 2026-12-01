@@ -8,15 +8,16 @@ function exportAnalysisToCSV() {
     }
 
     // ترويسة الأعمدة للملف الصادر
-    let csvContent = "\uFEFFالتاريخ,التصنيف,الوصف,المبلغ ($)\n";
+    let csvContent = "\uFEFFالتاريخ,اليوم,التصنيف,الوصف,المبلغ ($)\n";
 
     AppState.parsedRowsData.forEach(row => {
-        let dateFormatted = `${row.date.getDate()}/${row.date.getMonth() + 1}/${row.date.getFullYear()}`;
+        let dateFormatted = formatDateShortOnly(row.date);
+        let dayFormatted = getArabicDayName(row.date);
         let cleanDesc = row.description ? row.description.replace(/"/g, '""') : "بدون وصف";
         let cleanCat = row.category ? row.category.replace(/"/g, '""') : "أخرى";
         let amount = row.amount.toFixed(2);
 
-        csvContent += `"${dateFormatted}","${cleanCat}","${cleanDesc}",${amount}\n`;
+        csvContent += `"${dateFormatted}","${dayFormatted}","${cleanCat}","${cleanDesc}",${amount}\n`;
     });
 
     // إنشاء رابط تحميل وهمي وتفعيل الضغط عليه برمجياً

@@ -31,6 +31,33 @@ function formatMoney(amount) {
     });
 }
 
+// أسماء الأيام بالعربية
+const ARABIC_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+// إرجاع اسم اليوم بالعربية فقط
+function getArabicDayName(date) {
+    if (!date || !(date instanceof Date) || isNaN(date.getTime())) return "";
+    return ARABIC_DAYS[date.getDay()];
+}
+
+// تنسيق تاريخ فقط بدون يوم: "2026-11-28"
+function formatDateOnly(date) {
+    if (!date || !(date instanceof Date) || isNaN(date.getTime())) return "";
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+// تنسيق تاريخ مختصر فقط بدون يوم: "2026-11-28"
+function formatDateShortOnly(date) {
+    if (!date || !(date instanceof Date) || isNaN(date.getTime())) return "";
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
 // --- حفظ الإضافات اليدوية لكل شهر في localStorage ---
 const MONTH_ADDITIONS_STORAGE_KEY = "hamouda-month-additions";
 

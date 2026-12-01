@@ -104,22 +104,67 @@ function openSearchResults() {
     countEl.textContent = `عدد النتائج: ${results.length}`;
 
     if (!results.length) {
-        tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding:20px;'>لا توجد نتائج مطابقة 🔍</td></tr>";
+        tbody.innerHTML = "<tr><td colspan='6' style='text-align:center; padding:20px;'>لا توجد نتائج مطابقة 🔍</td></tr>";
     } else {
         const total = results.reduce((sum, r) => sum + (r.amount || 0), 0);
         const rowsHtml = results.map((r) => {
-            const d = r.date;
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, "0");
-            const day = String(d.getDate()).padStart(2, "0");
-            const dateStr = `${y}-${m}-${day}`;
-            return `<tr><td>${dateStr}</td><td>${r.monthKey}</td><td>${r.category}</td><td>${r.description}</td><td style='font-weight:bold;'>$${formatMoney(r.amount)}</td></tr>`;
+            const dateStr = formatDateOnly(r.date);
+            const dayStr = getArabicDayName(r.date);
+            return `<tr><td>${dateStr}</td><td>${dayStr}</td><td>${r.monthKey}</td><td>${r.category}</td><td>${r.description}</td><td style='font-weight:bold;'>$${formatMoney(r.amount)}</td></tr>`;
         }).join("");
         tbody.innerHTML = rowsHtml +
-            `<tr class="search-total-row"><td colspan="4" style="text-align:left; padding-right:20px;">💰 المجموع الكلي للنتائج</td><td style="font-weight:bold; color: var(--accent);">$${formatMoney(total)}</td></tr>`;
+            `<tr class="search-total-row"><td colspan="5" style="text-align:left; padding-right:20px;">💰 المجموع الكلي للنتائج</td><td style="font-weight:bold; color: var(--accent);">$${formatMoney(total)}</td></tr>`;
     }
 
     toggleSearchModal(true);
+}
+
+// ===============================================================
+// 🎯 شهر التحليل (Analysis Month Selector)
+// ===============================================================
+
+// حساب selectedMonth من الأشهر المتاحة (يُستدعى قبل رسم الأقسام)
+function calculateAnalysisMonth() {
+    const months = new Set();
+    AppState.parsedRowsData.forEach((row) => months.add(row.monthKey));
+    Object.keys(AppState.monthlySalary || {}).forEach((mk) => months.add(mk));
+    Object.keys(AppState.csvPositiveAdditions || {}).forEach((mk) => months.add(mk));
+    Object.keys(AppState.debtMonthlyFlows || {}).forEach((mk) => months.add(mk));
+
+    const sorted = Array.from(months).sort();
+    if (!sorted.length) return;
+
+    // إذا selectedMonth غير موجود أو غير صالح، استخدم آخر شهر
+    if (!AppState.selectedMonth || !sorted.includes(AppState.selectedMonth)) {
+        AppState.selectedMonth = sorted[sorted.length - 1];
+    }
+}
+
+// تعبئة dropdown شهر التحليل بالأشهر المتاحة (يُستدعى بعد buildTopNav)
+function populateAnalysisMonthSelect() {
+    const select = document.getElementById("analysisMonthSelect");
+    if (!select) return;
+
+    const months = new Set();
+    AppState.parsedRowsData.forEach((row) => months.add(row.monthKey));
+    Object.keys(AppState.monthlySalary || {}).forEach((mk) => months.add(mk));
+    Object.keys(AppState.csvPositiveAdditions || {}).forEach((mk) => months.add(mk));
+    Object.keys(AppState.debtMonthlyFlows || {}).forEach((mk) => months.add(mk));
+
+    const sorted = Array.from(months).sort();
+    if (!sorted.length) return;
+
+    select.innerHTML = sorted.map((mk) =>
+        `<option value="${mk}" ${mk === AppState.selectedMonth ? "selected" : ""}>${mk}</option>`
+    ).join("");
+}
+
+// معالجة تغيير شهر التحليل — إعادة الحساب والعرض
+function onAnalysisMonthChange(select) {
+    AppState.selectedMonth = select.value || null;
+    if (AppState.isFileAlreadyLoaded) {
+        recalculateAndRenderUI();
+    }
 }
 
 // ===============================================================
@@ -140,7 +185,14 @@ function buildTopNav() {
         links.push({ id: "section-" + s.key, label: s.label });
     });
 
-    bar.innerHTML = links
+    // حقل شهر التحليل — يظهر يسار التبويبات
+    const monthSelectHtml = `
+        <div class="analysis-month-control">
+            <label for="analysisMonthSelect">🎯 شهر التحليل:</label>
+            <select id="analysisMonthSelect" onchange="onAnalysisMonthChange(this)"></select>
+        </div>`;
+
+    bar.innerHTML = monthSelectHtml + links
         .map((l) => `<button class="top-nav-link" data-tab="${l.id}" onclick="switchReportTab('${l.id}')">${l.label}</button>`)
         .join("");
 

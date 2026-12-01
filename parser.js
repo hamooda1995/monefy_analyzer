@@ -241,8 +241,6 @@ function finalizeDebtMonthlyFlows() {
         });
     });
 
-    console.log("[DebtDebug] groups=", JSON.stringify(groups));
-
     // تسجيل تفصيلي: كل صف تدفق مع تاريخه ومبلغه والرصيد قبل حركات الشهر — لتشخيص أي مبلغ غلط
     const flowRowsDetail = {};
     Object.keys(byAccount).forEach((acc) => {
@@ -267,7 +265,6 @@ function finalizeDebtMonthlyFlows() {
             });
         });
     });
-    console.log("[DebtDebug] flowRowsDetail=", JSON.stringify(flowRowsDetail, null, 1));
 
     // حصر الأشهر على فترة التحليل المحددة (بداية/نهاية) — تجنب أشهر خارج الفترة
     const inPeriod = (mk) => {
@@ -346,6 +343,7 @@ function processAndDisplay(isExplicitClick) {
         AppState.personalAccounts = {};
         AppState.debtMonthlyFlows = {};
         AppState.debtAccountRows = [];
+        AppState.selectedMonth = null; // إعادة تعيين شهر التحليل — الافتراضي آخر شهر
 
         for (let i = 1; i < lines.length; i++) {
             let line = lines[i];

@@ -91,7 +91,8 @@ label {
 input[type="file"],
 input[type="date"],
 input[type="number"],
-input[type="text"] {
+input[type="text"],
+select {
     padding: 10px 12px;
     border: 1.5px solid var(--glass-border-soft);
     border-radius: var(--radius-md);
@@ -106,7 +107,8 @@ input[type="text"] {
 input[type="file"]:focus,
 input[type="date"]:focus,
 input[type="number"]:focus,
-input[type="text"]:focus {
+input[type="text"]:focus,
+select:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
@@ -777,6 +779,39 @@ tbody tr:hover td { background-color: rgba(147, 197, 253, 0.12); }
 .report-tabs-bar::-webkit-scrollbar { display: none; }
 .report-tabs-bar:empty { display: none; }
 
+/* ===== حقل شهر التحليل داخل شريط التبويبات ===== */
+.analysis-month-control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    padding-left: 12px;
+    border-left: 1px solid var(--glass-border-soft);
+}
+.analysis-month-control label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+    margin: 0;
+}
+.analysis-month-control select {
+    padding: 5px 8px;
+    font-size: 12px;
+    border: 1.5px solid var(--glass-border-soft);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-input);
+    color: var(--text-main);
+    font-family: inherit;
+    cursor: pointer;
+    min-width: 90px;
+}
+.analysis-month-control select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
 .nav-flash {
     outline: 3px solid var(--accent);
     outline-offset: 6px;
@@ -848,10 +883,16 @@ tbody tr:hover td { background-color: rgba(147, 197, 253, 0.12); }
 }
 .compact-input-row .compact-field input[type="file"],
 .compact-input-row .compact-field input[type="date"],
-.compact-input-row .compact-field input[type="number"] {
+.compact-input-row .compact-field input[type="number"],
+.compact-input-row .compact-field select {
     padding: 8px 10px;
     font-size: 12px;
     width: 100%;
+    border: 1.5px solid var(--glass-border-soft);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-input);
+    color: var(--text-main);
+    font-family: inherit;
 }
 .compact-input-row .compact-analyze-btn {
     flex: 0 0 auto;

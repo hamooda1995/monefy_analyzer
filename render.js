@@ -9,6 +9,9 @@
  */
 
 function recalculateAndRenderUI() {
+    // حساب شهر التحليل المحدد (يُستخدم في الأقسام)
+    if (typeof calculateAnalysisMonth === "function") calculateAnalysisMonth();
+
     // ===== 1) تجميع البيانات =====
     let monthlyAnalysis = {};
     let globalCategorySums = {};
@@ -153,7 +156,7 @@ function recalculateAndRenderUI() {
         htmlTable += `
         <div class='table-responsive-wrapper'><table>
             <tr class='month-header-row'>
-                <td colspan='4' onclick="toggleSectionBox('${monthBodyId}', this)" style="background: #edf2f7; color: #4a5568; font-size: 12pt; border: 1px solid #cbd5e0; padding: 8px;">
+                <td colspan='5' onclick="toggleSectionBox('${monthBodyId}', this)" style="background: #edf2f7; color: #4a5568; font-size: 12pt; border: 1px solid #cbd5e0; padding: 8px;">
                     <button class='toggle-all-btn' onclick="toggleAllCategoriesInMonth('${monthBodyId}', event)">📁 طي/توسيع الكل</button>
                     <span class='collapse-icon'>▼</span> 📋 جدول تفاصيل الدفعات والفواتير لهذا الشهر
                 </td>
@@ -172,7 +175,7 @@ function recalculateAndRenderUI() {
             chartHtml += `<div class='chart-bar-row'><div class='chart-label'>📁 ${categoryName}</div><div class='chart-bar-container'><div class='chart-bar-fill' style='width: ${categoryPercentage.toFixed(1)}%;'></div></div><div class='chart-value'>$${formatMoney(categoryTotal)} (${categoryPercentage.toFixed(1)}%)</div></div>`;
 
             let catRowsClass = `cat_rows_${mIdx}_${cIdx}`;
-            htmlTable += `<tr class='category-header-row' onclick="toggleCategorySection('${catRowsClass}', this)" data-target-class='${catRowsClass}'><td colspan='4'><div class='cat-header-flex'><span><span class='collapse-icon'>▼</span> 📁 [${categoryName}]</span>${BudgetManager.progressHtml(categoryName, categoryTotal)}<span style='font-size: 13pt;'>إجمالي القسم: $${formatMoney(categoryTotal)} (${categoryPercentage.toFixed(1)}%)</span></div></td></tr>`;
+            htmlTable += `<tr class='category-header-row' onclick="toggleCategorySection('${catRowsClass}', this)" data-target-class='${catRowsClass}'><td colspan='5'><div class='cat-header-flex'><span><span class='collapse-icon'>▼</span> 📁 [${categoryName}]</span>${BudgetManager.progressHtml(categoryName, categoryTotal)}<span style='font-size: 13pt;'>إجمالي القسم: $${formatMoney(categoryTotal)} (${categoryPercentage.toFixed(1)}%)</span></div></td></tr>`;
 
             let descMap = categoriesMap[categoryName];
             Object.keys(descMap)
@@ -190,14 +193,16 @@ function recalculateAndRenderUI() {
                     let dateKey = `${monthName}_${categoryName}_${descriptionName}`;
                     let maxDate = AppState.descriptionMaxDateTracker[dateKey];
                     let displayDate = monthName;
+                    let displayDay = "";
                     if (maxDate) {
-                        displayDate = `${maxDate.getDate()}-${maxDate.getMonth() + 1}-${maxDate.getFullYear()}`;
+                        displayDate = formatDateShortOnly(maxDate);
+                        displayDay = getArabicDayName(maxDate);
                     }
 
-                    htmlTable += `<tr${rowClass} name='${catRowsClass}' style='display: none;'><td style='text-align:center;'>${displayDate}</td><td>${categoryName}</td><td>${descriptionName}${amount >= 50.0 ? " ⚠️ [مصروف مرتفع]" : ""}</td><td style='font-weight: bold;'>$${formatMoney(amount)}</td></tr>`;
+                    htmlTable += `<tr${rowClass} name='${catRowsClass}' style='display: none;'><td style='text-align:center;'>${displayDate}</td><td style='text-align:center;'>${displayDay}</td><td>${categoryName}</td><td>${descriptionName}${amount >= 50.0 ? " ⚠️ [مصروف مرتفع]" : ""}</td><td style='font-weight: bold;'>$${formatMoney(amount)}</td></tr>`;
                 });
 
-            htmlTable += `<tr class='category-total-row' name='${catRowsClass}' style='display: none;'><td colspan='3' style='text-align:right; padding-right:30px;'> ── مجموع نفقات [${categoryName}]</td><td style='font-weight: bold;'>$${formatMoney(categoryTotal)}</td></tr>`;
+            htmlTable += `<tr class='category-total-row' name='${catRowsClass}' style='display: none;'><td colspan='4' style='text-align:right; padding-right:30px;'> ── مجموع نفقات [${categoryName}]</td><td style='font-weight: bold;'>$${formatMoney(categoryTotal)}</td></tr>`;
         });
 
         chartHtml += `</div></div>`;
@@ -268,6 +273,9 @@ function recalculateAndRenderUI() {
 
     // بناء تبويبات أقسام التقرير في الشريط المنفصل
     if (typeof buildTopNav === "function") buildTopNav();
+
+    // تعبئة dropdown شهر التحليل بعد إنشاء العنصر
+    if (typeof populateAnalysisMonthSelect === "function") populateAnalysisMonthSelect();
 
     // طي نموذج الإدخال تلقائياً بعد التحليل لعرض النتائج مباشرة
     if (typeof collapseInputForm === "function") collapseInputForm();

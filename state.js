@@ -52,6 +52,9 @@ const AppState = {
     // (التوقع، الاتجاهات، المقارنة، الادخار، الاشتراكات، التنبيهات) — تُحمَّل من localStorage
     oneTimeCategories: new Set(),
 
+    // شهر التحليل المحدد من المستخدم (null = آخر شهر) — يُستخدم في المقارنة والاتجاهات والتوقع
+    selectedMonth: null,
+
     // متتبعات التصنيفات (تُبنى أثناء التحليل)
     categoryMonthsTracker: {},      // { category: Set<monthKey> }
     categoryAmountsTracker: {},     // { category: [amounts...] }
