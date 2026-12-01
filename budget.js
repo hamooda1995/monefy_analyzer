@@ -8,6 +8,7 @@
  */
 const BudgetManager = {
     STORAGE_KEY: "hamouda-category-budgets",
+    ONE_TIME_KEY: "hamouda-one-time-categories",
 
     // تحميل الميزانيات المحفوظة إلى AppState (تُستدعى مرة عند بدء التطبيق)
     init() {
@@ -15,6 +16,12 @@ const BudgetManager = {
             AppState.categoryBudgets = JSON.parse(localStorage.getItem(this.STORAGE_KEY)) || {};
         } catch (e) {
             AppState.categoryBudgets = {};
+        }
+        try {
+            const arr = JSON.parse(localStorage.getItem(this.ONE_TIME_KEY)) || [];
+            AppState.oneTimeCategories = new Set(arr);
+        } catch (e) {
+            AppState.oneTimeCategories = new Set();
         }
     },
 
@@ -31,6 +38,21 @@ const BudgetManager = {
     // ميزانية تصنيف معيّن (0 إذا لم تُحدد)
     getBudget(category) {
         return (AppState.categoryBudgets && AppState.categoryBudgets[category]) || 0;
+    },
+
+    // هل التصنيف "لمرة وحدة" (مستثنى من التحليلات الدورية)؟
+    isOneTimeCategory(category) {
+        return AppState.oneTimeCategories && AppState.oneTimeCategories.has(category);
+    },
+
+    // حفظ قائمة التصنيفات لمرة وحدة
+    saveOneTimeCategories(set) {
+        AppState.oneTimeCategories = set;
+        try {
+            localStorage.setItem(this.ONE_TIME_KEY, JSON.stringify([...set]));
+        } catch (e) {
+            console.log("تعذّر حفظ التصنيفات لمرة وحدة");
+        }
     },
 
     // HTML شارة الميزانية لترويسة التصنيف (فارغ إذا لا توجد ميزانية)
@@ -83,12 +105,19 @@ const BudgetManager = {
             const monthCount = catMonths[cat].size;
             const avg = Object.values(catMonthSum[cat]).reduce((s, v) => s + v, 0) / monthCount;
             const current = this.getBudget(cat);
+            const isOneTime = this.isOneTimeCategory(cat);
             return `
                 <div class="budget-row">
                     <div class="budget-cat-info">
                         <span class="budget-cat-name">📁 ${cat}</span>
                         <span class="budget-cat-avg">متوسط شهري: $${formatMoney(avg)} (${monthCount} شهر)</span>
                     </div>
+                    <label class="one-time-label" title="استثناء من التحليلات الدورية (توقع، اتجاهات، مقارنة، ادخار)">
+                        <input type="checkbox" class="one-time-checkbox"
+                               data-category="${cat.replace(/"/g, "&quot;")}"
+                               ${isOneTime ? "checked" : ""} />
+                        🚫 لمرة وحدة
+                    </label>
                     <input type="number" min="0" step="0.01" class="budget-input"
                            data-category="${cat.replace(/"/g, "&quot;")}"
                            value="${current > 0 ? current : ""}"
@@ -107,6 +136,14 @@ const BudgetManager = {
             if (val > 0) budgets[cat] = val;
         });
         this.saveAll(budgets);
+
+        // حفظ التصنيفات لمرة وحدة
+        const oneTimeSet = new Set();
+        document.querySelectorAll("#budgetRowsContainer .one-time-checkbox:checked").forEach((cb) => {
+            oneTimeSet.add(cb.getAttribute("data-category"));
+        });
+        this.saveOneTimeCategories(oneTimeSet);
+
         this.toggleModal(false);
         if (typeof recalculateAndRenderUI === "function") recalculateAndRenderUI();
     }

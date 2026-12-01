@@ -46,12 +46,14 @@ function recalculateAndRenderUI() {
             descriptionAmounts[row.description].push(row.amount);
         }
 
-        if (!AppState.categoryMonthsTracker[row.category])
-            AppState.categoryMonthsTracker[row.category] = new Set();
-        AppState.categoryMonthsTracker[row.category].add(row.monthKey);
+        if (!BudgetManager.isOneTimeCategory(row.category)) {
+            if (!AppState.categoryMonthsTracker[row.category])
+                AppState.categoryMonthsTracker[row.category] = new Set();
+            AppState.categoryMonthsTracker[row.category].add(row.monthKey);
 
-        if (!AppState.categoryAmountsTracker[row.category]) AppState.categoryAmountsTracker[row.category] = [];
-        AppState.categoryAmountsTracker[row.category].push(row.amount);
+            if (!AppState.categoryAmountsTracker[row.category]) AppState.categoryAmountsTracker[row.category] = [];
+            AppState.categoryAmountsTracker[row.category].push(row.amount);
+        }
     });
 
     const resultsContainer = document.getElementById("resultsContainer");

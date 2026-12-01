@@ -48,6 +48,10 @@ const AppState = {
     // تصنيفات الأوصاف الموحدة: { categoryName: [keywords...] } — تُحمَّل من localStorage
     descriptionCategories: {},
 
+    // تصنيفات "لمرة وحدة" (One-time): مصاريف غير متكررة تُستثنى من التحليلات الدورية
+    // (التوقع، الاتجاهات، المقارنة، الادخار، الاشتراكات، التنبيهات) — تُحمَّل من localStorage
+    oneTimeCategories: new Set(),
+
     // متتبعات التصنيفات (تُبنى أثناء التحليل)
     categoryMonthsTracker: {},      // { category: Set<monthKey> }
     categoryAmountsTracker: {},     // { category: [amounts...] }

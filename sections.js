@@ -27,6 +27,7 @@ function renderSubscriptionsSection(data) {
     const groups = {}; // normDesc -> { display, months:Set, amounts:[], categories:Set, lastDate, lastMonthKey, total }
     let maxMonthKey = "";
     AppState.parsedRowsData.forEach((row) => {
+        if (BudgetManager.isOneTimeCategory(row.category)) return;
         if (row.monthKey > maxMonthKey) maxMonthKey = row.monthKey;
         const norm = normalize(row.description);
         if (!norm) return;
@@ -131,6 +132,7 @@ function renderRecurringAlertsSection(data) {
     const monthSet = new Set();
     AppState.parsedRowsData.forEach((row) => {
         if (row.isTransfer) return;
+        if (BudgetManager.isOneTimeCategory(row.category)) return;
         const norm = normalize(row.description);
         if (!norm) return;
         const isNoDesc = norm === "بدون وصف";
@@ -293,6 +295,7 @@ function renderBenchmarkSection(data) {
     const monthCat = {};
     const monthSet = new Set();
     AppState.parsedRowsData.forEach((row) => {
+        if (BudgetManager.isOneTimeCategory(row.category)) return;
         if (!monthCat[row.monthKey]) monthCat[row.monthKey] = {};
         monthCat[row.monthKey][row.category] = (monthCat[row.monthKey][row.category] || 0) + (row.amount || 0);
         monthSet.add(row.monthKey);
@@ -385,9 +388,10 @@ function renderBenchmarkSection(data) {
 function renderExpenseTrendsSection(data) {
     const boxId = "expense_trends_body_box";
 
-    // إجمالي المصاريف لكل شهر
+    // إجمالي المصاريف لكل شهر (بدون التصنيفات لمرة وحدة)
     const monthExpenses = {};
     AppState.parsedRowsData.forEach((row) => {
+        if (BudgetManager.isOneTimeCategory(row.category)) return;
         monthExpenses[row.monthKey] = (monthExpenses[row.monthKey] || 0) + (row.amount || 0);
     });
 
@@ -480,9 +484,10 @@ function renderExpenseTrendsSection(data) {
 function renderSavingsRateSection(data) {
     const boxId = "savings_rate_body_box";
 
-    // مصاريف كل شهر
+    // مصاريف كل شهر (بدون التصنيفات لمرة وحدة)
     const monthExpenses = {};
     AppState.parsedRowsData.forEach((row) => {
+        if (BudgetManager.isOneTimeCategory(row.category)) return;
         monthExpenses[row.monthKey] = (monthExpenses[row.monthKey] || 0) + (row.amount || 0);
     });
 
@@ -589,9 +594,10 @@ function renderSavingsRateSection(data) {
 function renderProjectionSection(data) {
     const boxId = "projection_body_box";
 
-    // جمع بيانات كل شهر: المجموع + آخر تاريخ معاملة
+    // جمع بيانات كل شهر: المجموع + آخر تاريخ معاملة (بدون التصنيفات لمرة وحدة)
     const monthStats = {}; // monthKey -> { total, lastDate }
     AppState.parsedRowsData.forEach((row) => {
+        if (BudgetManager.isOneTimeCategory(row.category)) return;
         if (!monthStats[row.monthKey]) monthStats[row.monthKey] = { total: 0, lastDate: row.date };
         monthStats[row.monthKey].total += row.amount || 0;
         if (row.date > monthStats[row.monthKey].lastDate) monthStats[row.monthKey].lastDate = row.date;
@@ -662,6 +668,7 @@ function renderProjectionSection(data) {
     const catHist = {}; // cat -> { total, months:Set }
     AppState.parsedRowsData.forEach((row) => {
         if (row.monthKey === latest) return;
+        if (BudgetManager.isOneTimeCategory(row.category)) return;
         if (!catHist[row.category]) catHist[row.category] = { total: 0, months: new Set() };
         catHist[row.category].total += row.amount || 0;
         catHist[row.category].months.add(row.monthKey);
@@ -675,6 +682,7 @@ function renderProjectionSection(data) {
     const catMonth = {};
     AppState.parsedRowsData.forEach((row) => {
         if (row.monthKey !== latest) return;
+        if (BudgetManager.isOneTimeCategory(row.category)) return;
         catMonth[row.category] = (catMonth[row.category] || 0) + (row.amount || 0);
     });
     const topCats = Object.entries(catMonth)
