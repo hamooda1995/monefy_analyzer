@@ -129,18 +129,19 @@ function renderRecurringAlertsSection(data) {
 
     const normalize = (s) => (s || "").toLowerCase().replace(/\s+/g, " ").trim();
 
-    // تجميع المصاريف حسب الوصف المطبّع -> مجموع كل شهر
+    // تجميع المصاريف حسب الوصف الأصلي (قبل التوحيد) -> مجموع كل شهر
     const groups = {};
     const monthSet = new Set();
     AppState.parsedRowsData.forEach((row) => {
         if (row.isTransfer) return;
         if (BudgetManager.isOneTimeCategory(row.category)) return;
-        const norm = normalize(row.description);
+        const origDesc = row.originalDescription || row.description;
+        const norm = normalize(origDesc);
         if (!norm) return;
         const isNoDesc = norm === "بدون وصف";
         const key = isNoDesc ? "بدون وصف|" + (row.category || "") : norm;
         monthSet.add(row.monthKey);
-        if (!groups[key]) groups[key] = { display: isNoDesc ? `بدون وصف (${row.category})` : row.description, months: {}, total: 0 };
+        if (!groups[key]) groups[key] = { display: isNoDesc ? `بدون وصف (${row.category})` : origDesc, months: {}, total: 0 };
         const g = groups[key];
         g.months[row.monthKey] = (g.months[row.monthKey] || 0) + (row.amount || 0);
         g.total += row.amount || 0;
@@ -600,8 +601,11 @@ function renderProjectionSection(data) {
     const boxId = "projection_body_box";
 
     // جمع بيانات كل شهر: المجموع + آخر تاريخ معاملة (بدون التصنيفات لمرة وحدة)
-    const monthStats = {}; // monthKey -> { total, lastDate }
+    const monthStats = {}; // monthKey -> { total, lastDate } — بدون لمرة وحدة
+    const monthStatsAll = {}; // monthKey -> total — شامل كل التصنيفات (للمدور)
     AppState.parsedRowsData.forEach((row) => {
+        if (!monthStatsAll[row.monthKey]) monthStatsAll[row.monthKey] = 0;
+        monthStatsAll[row.monthKey] += row.amount || 0;
         if (BudgetManager.isOneTimeCategory(row.category)) return;
         if (!monthStats[row.monthKey]) monthStats[row.monthKey] = { total: 0, lastDate: row.date };
         monthStats[row.monthKey].total += row.amount || 0;
@@ -640,13 +644,13 @@ function renderProjectionSection(data) {
     const income = salary + csvAdd + manualAdd;
 
     // حساب المدور (carryover) المتاح للشهر الحالي:
-    // نفس منطق الأوعية — فائض كل شهر = الدخل + المدور + الإضافات − المصاريف، والسالب يُصفَّر
+    // نفس منطق الأوعية — فائض كل شهر = الدخل + المدور + الإضافات − المصاريف الكاملة، والسالب يُصفَّر
     let carryover = parseFloat(document.getElementById("initial-carryover-input")?.value) || 0;
     months.slice(0, -1).forEach((mk) => {
         const incM = (data.monthlySalary?.[mk] || 0)
             + (AppState.csvPositiveAdditions?.[mk] || 0)
             + (AppState.monthAdditions?.[mk] || 0);
-        const surplus = incM + carryover - (monthStats[mk].total || 0);
+        const surplus = incM + carryover - (monthStatsAll[mk] || 0);
         carryover = surplus > 0 ? surplus : 0;
     });
 

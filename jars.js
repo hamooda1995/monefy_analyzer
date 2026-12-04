@@ -218,5 +218,5 @@ function generateJarsHtmlForMonth(monthCategoriesMap, totalMonthExpense, current
             </div>`;
     }
     html += `</div></div>`;
-    return { html: html, monthSurplus: unspentSurplus };
+    return { html: html, monthSurplus: savedBreakdown.total };
 }
